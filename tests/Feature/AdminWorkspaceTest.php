@@ -69,6 +69,21 @@ class AdminWorkspaceTest extends TestCase
         $this->assertDatabaseCount('activity_log', 0);
     }
 
+    public function test_average_streak_includes_only_active_members_even_without_habits(): void
+    {
+        $this->travelTo('2026-01-09 08:00:00');
+        $this->actingAs(Administrator::factory()->create(), 'admin');
+        User::factory()->create();
+        foreach ([true, false] as $active) {
+            $member = User::factory()->create(['active' => $active]);
+            $habit = Habit::factory()->create(['user_id' => $member->id]);
+            HabitCompletion::factory()->create(['habit_id' => $habit->id, 'completed_on' => '2026-01-09']);
+        }
+        $this->get('/admin')->assertViewHas('stats', fn ($s) => $s['users'] === 3 && $s['average'] === 0.5);
+        User::query()->update(['active' => false]);
+        $this->get('/admin')->assertViewHas('stats', fn ($s) => $s['users'] === 3 && $s['average'] === 0);
+    }
+
     public function test_admin_status_controls_mobile_sign_in_and_habit_visibility(): void
     {
         $user = User::factory()->create();
@@ -113,7 +128,7 @@ class AdminWorkspaceTest extends TestCase
         $this->post('/admin/reset', $data)->assertSessionHasErrors('email');
         $this->post('/admin/forgot', ['email' => $owner->email])->assertRedirect('/');
         Notification::assertSentTo($owner, ResetPassword::class);
-        $this->post('/admin/login',$data)->assertRedirect('/admin');
+        $this->post('/admin/login', $data)->assertRedirect('/admin');
         $this->assertFalse(auth('admin')->user()->owner);
     }
 }

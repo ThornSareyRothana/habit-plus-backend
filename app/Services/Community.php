@@ -54,7 +54,8 @@ class Community
         $completed = array_sum($counts);
         $scheduled = array_sum($due);
         $rate = $scheduled ? round(100 * $completed / $scheduled) : 0;
-        $average = $users ? round(array_sum($people) / $users, 1) : 0;
+        $activeUsers = User::where('active', true)->count();
+        $average = $activeUsers ? round(array_sum($people) / $activeUsers, 1) : 0;
         arsort($categories);
         arsort($people);
         $top = array_slice(array_filter($people), 0, 4, true);
