@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Administrator;
 use App\Models\Habit;
 use App\Models\HabitCompletion;
 use App\Models\User;
@@ -86,6 +87,36 @@ class HabitApiTest extends TestCase
         $this->assertDatabaseCount('habit_completions', 0);
     }
 
+    public function test_schedule_changes_keep_previous_due_days_and_completed_streaks(): void
+    {
+        $this->travelTo('2026-01-09 10:00:00');
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $habit = Habit::factory()->create(['user_id' => $user->id, 'created' => '2026-01-05', 'days' => [1, 3, 5]]);
+        $path = '/api/v1/habits/'.$habit->id;
+        foreach (['2026-01-05', '2026-01-07', '2026-01-09'] as $date) {
+            $this->putJson($path.'/completions/'.$date)->assertNoContent();
+        }
+
+        $this->patchJson($path, ['days' => [6, 7], 'utc_offset' => 900])->assertUnprocessable()->assertJsonValidationErrors('utc_offset');
+        $this->patchJson($path, ['days' => [6, 7]])->assertOk();
+        $this->patchJson($path, ['days' => [7], 'schedule_history' => []])->assertOk()
+            ->assertJsonPath('data.schedule_history', [['until' => '2026-01-09', 'days' => [1, 3, 5]]]);
+        $this->putJson($path.'/completions/2026-01-06')->assertUnprocessable();
+        $this->putJson($path.'/completions/2026-01-09')->assertNoContent();
+
+        $this->travelTo('2026-01-12 10:00:00');
+        $this->patchJson($path, ['days' => [1, 2, 3, 4, 5, 6, 7]])->assertOk();
+        $this->getJson('/api/v1/statistics?today=2026-01-12')->assertOk()
+            ->assertJsonPath('week.0.due', 0)->assertJsonPath('week.1.done', 1)
+            ->assertJsonPath('week.3.done', 1)->assertJsonPath('week.4.due', 0)
+            ->assertJsonPath('week.5.due', 1)->assertJsonPath('streaks.0.streak', 0);
+        $this->putJson($path.'/completions/2026-01-11')->assertNoContent();
+        $this->getJson('/api/v1/statistics?today=2026-01-12')->assertJsonPath('streaks.0.streak', 4);
+        $this->actingAs(Administrator::factory()->create(), 'admin');
+        $this->get('/admin')->assertOk()->assertViewHas('stats', fn ($stats) => $stats['scheduled'] === 4 && $stats['completed'] === 3 && $stats['average'] == 4);
+    }
+
     public function test_invalid_habits_and_settings_return_422(): void
     {
         Sanctum::actingAs(User::factory()->create());
@@ -110,7 +141,7 @@ class HabitApiTest extends TestCase
             ->assertJsonPath('settings.unit', 2)->assertJsonPath('settings.hide', true)->assertJsonPath('settings.language', 1);
         $this->deleteJson('/api/v1/me')->assertNoContent();
         foreach (['users', 'personal_access_tokens', 'habits', 'habit_completions'] as $table) {
-            $this->assertDatabaseCount($table,0);
+            $this->assertDatabaseCount($table, 0);
         }
     }
 }

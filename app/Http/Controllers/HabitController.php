@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class HabitController extends Controller
@@ -56,10 +57,19 @@ class HabitController extends Controller
 
     public function update(Request $request, int $habit): HabitResource
     {
-        $model = $this->owned($request, $habit);
-        $model->update($this->fields($request));
+        return DB::transaction(function () use ($request, $habit) {
+            $model = $request->user()->habits()->lockForUpdate()->findOrFail($habit);
+            $fields = $this->fields($request);
+            if (isset($fields['days'])) {
+                $request->validate(['utc_offset' => 'sometimes|integer:strict|between:-720,840']);
+                $today = now('UTC')->addMinutes($request->integer('utc_offset', 420))->toDateString();
+                $model->changeSchedule($fields['days'], $today);
+                unset($fields['days']);
+            }
+            $model->fill($fields)->save();
 
-        return new HabitResource($model);
+            return new HabitResource($model);
+        });
     }
 
     public function destroy(Request $request, int $habit): Response
@@ -75,7 +85,7 @@ class HabitController extends Controller
         validator(['date' => $date], ['date' => 'date_format:Y-m-d|before_or_equal:'.now('Pacific/Kiritimati')->toDateString()])->validate();
         $attributes = ['completed_on' => $date];
         if ($request->isMethod('put')) {
-            if (! $model->due(CarbonImmutable::parse($date))) {
+            if (! $model->due(CarbonImmutable::parse($date)) && ! $model->completions()->where($attributes)->exists()) {
                 throw ValidationException::withMessages(['date' => 'This habit is not scheduled for that day.']);
             }
             $model->completions()->firstOrCreate($attributes);

@@ -17,6 +17,7 @@ class HabitResource extends JsonResource
             'category' => $this->category ?? '', 'note' => $this->note ?? '',
             'reminder' => $this->reminder, 'days' => $this->days,
             'created' => $this->created,
+            'schedule_history' => $this->schedule_history ?? [],
             'dates' => $this->completions->pluck('completed_on'),
         ];
     }

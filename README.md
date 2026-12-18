@@ -41,7 +41,7 @@ A sample habit creation body follows.
 {"name":"Read","color":4294565285,"days":[1,3,5],"created":"2026-01-05","reminder":480,"category":"Learning","icon":5,"note":"One chapter"}
 ```
 
-Days use Monday = 1 through Sunday = 7. Reminder values are minutes after local midnight. Dates are calendar days, without a time zone conversion. Habit responses use a `data` envelope and include the ID and an array of completed dates. Changing a schedule keeps all check-ins and recalculates streaks against the current schedule. Settings are nested under `settings` and accept partial updates.
+Days use Monday = 1 through Sunday = 7. Reminder values are minutes after local midnight. Dates are calendar days, without a time zone conversion. Habit responses use a `data` envelope and include the ID and an array of completed dates. Schedule edits apply starting on the current local day. A PATCH can include the device’s `utc_offset` in minutes, defaulting to Phnom Penh (+420). Each entry in `schedule_history` records the old weekdays up to its exclusive `until` date. Earlier check-ins count even when the original schedule is unavailable. Settings are nested under `settings` and accept partial updates.
 
 ## Checks
 

@@ -10,7 +10,7 @@ class StatisticsController extends Controller
     public function __invoke(Request $request): array
     {
         $data = $request->validate(['today' => 'sometimes|date_format:Y-m-d']);
-        $today = CarbonImmutable::parse($data['today'] ?? 'today');
+        $today = CarbonImmutable::parse($data['today'] ?? now('Asia/Phnom_Penh')->toDateString());
         $week = [];
         foreach (range(6, 0) as $offset) {
             $date = $today->subDays($offset)->toDateString();
@@ -20,7 +20,7 @@ class StatisticsController extends Controller
         foreach ($request->user()->habits()->with('completions')->get() as $habit) {
             $dates = $habit->completions->keyBy('completed_on');
             foreach (array_keys($week) as $date) {
-                if ($habit->due(CarbonImmutable::parse($date))) {
+                if ($dates->has($date) || $habit->due(CarbonImmutable::parse($date))) {
                     $week[$date]['due']++;
                     $week[$date]['done'] += (int) $dates->has($date);
                 }

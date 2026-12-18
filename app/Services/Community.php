@@ -37,10 +37,10 @@ class Community
             $dates = $habit->completions->keyBy('completed_on');
             $people[$habit->user_id] = max($people[$habit->user_id] ?? 0, $habit->streak($today, $dates));
             foreach ($days as $day) {
-                if (! $habit->due($day)) {
+                $date = $day->toDateString();
+                if (! $dates->has($date) && ! $habit->due($day)) {
                     continue;
                 }
-                $date = $day->toDateString();
                 $due[$date]++;
                 $categoryStats[$category]['due']++;
                 if ($dates->has($date)) {
