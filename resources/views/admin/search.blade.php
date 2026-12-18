@@ -1,0 +1,1 @@
+<form class="inline search"><input aria-label="{{ $placeholder }}" type="search" name="q" placeholder="{{ $placeholder }}" value="{{ $query }}"><button aria-label="Submit search"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#search"/></svg></button>@if($query!=='')<a href="{{ url()->current() }}">Clear</a>@endif</form>

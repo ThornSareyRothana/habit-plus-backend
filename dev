@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+if [ -f .local/pgdata/PG_VERSION ] && grep -qx 'DB_PORT=55432' .env; then
+    pgctl="/Library/PostgreSQL/17/bin/pg_ctl"
+    if ! "$pgctl" -D "$PWD/.local/pgdata" status >/dev/null; then
+        "$pgctl" -D "$PWD/.local/pgdata" -l "$PWD/.local/postgres.log" start
+    fi
+fi
+exec php artisan serve --host=127.0.0.1 --port=8000 --tries=1
