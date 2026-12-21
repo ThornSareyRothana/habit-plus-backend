@@ -49,4 +49,4 @@ Run `php artisan test` for in-memory SQLite tests. On this Mac `DB_CONNECTION=pg
 
 ## Pull requests
 
-Push changes to a branch and open a pull request targeting `main`. One eligible reviewer other than the pull request author must approve before the pull request can be merged. Run the checks above as appropriate.
+Push changes to a branch and open a pull request targeting `main`. No approvals are required before merging. Run the checks above as appropriate.
