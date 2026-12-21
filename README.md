@@ -46,3 +46,7 @@ Days use Monday = 1 through Sunday = 7. Reminder values are minutes after local 
 ## Checks
 
 Run `php artisan test` for in-memory SQLite tests. On this Mac `DB_CONNECTION=pgsql DB_DATABASE=habit_tracker_test vendor/bin/phpunit` runs the same tests on the separate, disposable PostgreSQL test database. Test migrations reset the selected test database.
+
+## Pull requests
+
+Push changes to a branch and open a pull request targeting `main`. No approvals are required before merging. Run the checks above as appropriate.
